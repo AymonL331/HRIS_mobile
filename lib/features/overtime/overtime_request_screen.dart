@@ -179,12 +179,19 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
       next['hours'] = 'Holiday work is exactly ${numText(_maxHours)} hours — one full workday.';
     } else if (!_isHoliday && n > maxOvertimeHours) {
       next['hours'] = 'Overtime is at most $maxOvertimeHours hours per date.';
+    } else if (!_isHoliday && !isHalfHourStep(n)) {
+      next['hours'] = halfHourMessage;
     }
     if (_effectiveDates.isEmpty) next['dates'] = 'Choose the date the overtime will be worked.';
     if (_purpose.text.trim().isEmpty) {
       next['purpose'] = _isHoliday ? 'State why you need to work the holiday.' : 'State why the overtime is needed.';
     }
-    if (_isHoliday && _forms.isEmpty) next['attachment_url'] = 'Attach the approved holiday work form.';
+    if (_isHoliday && _forms.isEmpty) {
+      next['attachment_url'] = 'Attach the approved holiday work form.';
+    } else if (!_isHoliday && _forms.isEmpty) {
+      // Proof is required on overtime too (server 2026-12-05).
+      next['attachment_url'] = 'Attach proof for the overtime, such as the approved overtime form (a picture or a PDF).';
+    }
     return next;
   }
 
@@ -246,7 +253,10 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
     final today = widget.today ?? manilaToday();
     // Over the cap is said AS THE HOURS ARE TYPED and File stays off (user
     // 2026-11-24): no need to press File just to learn 4 hours is too many.
-    final overCap = !holiday && (num.tryParse(_hours.text.trim()) ?? 0) > maxOvertimeHours;
+    final typed = num.tryParse(_hours.text.trim()) ?? 0;
+    final overCap = !holiday && typed > maxOvertimeHours;
+    // Whole or half hours only (server 2026-12-04), said as it is typed too.
+    final notHalfHour = !holiday && typed > 0 && !overCap && !isHalfHourStep(typed);
 
     Widget identityRow(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -396,11 +406,15 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   errorText: _errors['hours'] ??
                       _errors['ot_hours'] ??
-                      (overCap ? "Overtime can't be more than $maxOvertimeHours hours per date. Enter $maxOvertimeHours or less." : null),
+                      (overCap
+                          ? "Overtime can't be more than $maxOvertimeHours hours per date. Enter $maxOvertimeHours or less."
+                          : notHalfHour
+                              ? halfHourMessage
+                              : null),
                   errorMaxLines: 3,
                   helperText: holiday
                       ? 'Holiday work is always ${numText(_maxHours)} hours, from the start of your regular workday.'
-                      : 'Up to $maxOvertimeHours hours per date. The start and end times are worked out from your own schedule.',
+                      : 'Whole or half hours, up to $maxOvertimeHours per date (1, 1.5, 2, 2.5 or 3). The start and end times come from your own schedule.',
                   helperMaxLines: 3,
                 ),
                 // Every keystroke rebuilds, so the over-3-hours line shows and File turns off at once.
@@ -460,6 +474,7 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
 
               OvertimeFormFilesField(
                 holiday: holiday,
+                isRequired: true,
                 files: _forms,
                 pickers: widget.pickers,
                 disabled: _submitting,
@@ -515,7 +530,7 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
                 flex: 2,
                 child: FilledButton(
                   key: const Key('ot_submit'),
-                  onPressed: _submitting || overCap ? null : _submit,
+                  onPressed: _submitting || overCap || notHalfHour ? null : _submit,
                   child: _submitting
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
                       : Text(holiday ? 'File holiday work' : 'File overtime'),

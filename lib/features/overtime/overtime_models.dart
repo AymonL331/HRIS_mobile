@@ -45,6 +45,15 @@ bool otCanReport(String status) => status == 'approved';
 /// Ordinary overtime is at most 3 hours per date (server MAX_OVERTIME_HOURS).
 const maxOvertimeHours = 3;
 
+/// Overtime is filed in whole or half hours only (server overtime.service
+/// HALF_HOUR_MESSAGE, user 2026-12-04): 1, 1.5, 2 … never 1.25.
+const halfHourMessage = 'Overtime is in whole or half hours only (for example 1, 1.5 or 2).';
+
+bool isHalfHourStep(num hours) {
+  final doubled = hours * 2;
+  return (doubled - doubled.round()).abs() < 1e-9;
+}
+
 /// Up to 5 files on a filing (migration 124), 10 MB each (HolidayWorkFormField).
 const maxFormFiles = 5;
 const maxFormFileMb = 10;

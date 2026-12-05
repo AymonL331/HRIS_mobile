@@ -27,8 +27,9 @@ const _formTypes = ['image/jpeg', 'image/png', 'application/pdf'];
 
 /// HolidayWorkFormField — the management-approved HOLIDAY WORK / OVERTIME form:
 /// pictures (JPG or PNG) or scanned PDFs, up to [max] files, 10 MB each. Required
-/// on a holiday ([holiday] true), optional for ordinary overtime. Holds the picked
-/// files; the screen stages them on submit.
+/// on a holiday ([holiday] true); [isRequired] (default: [holiday]) makes it
+/// required for ordinary overtime too — the employee's own filing needs proof
+/// (server 2026-12-05). Holds the picked files; the screen stages them on submit.
 class OvertimeFormFilesField extends StatelessWidget {
   final List<PickedProof> files;
   final ValueChanged<List<PickedProof>> onChange;
@@ -36,6 +37,7 @@ class OvertimeFormFilesField extends StatelessWidget {
   final ValueChanged<String?> onError;
   final bool disabled;
   final bool holiday;
+  final bool? isRequired;
   final int max;
   final OvertimePickers pickers;
 
@@ -47,6 +49,7 @@ class OvertimeFormFilesField extends StatelessWidget {
     this.error,
     this.disabled = false,
     this.holiday = true,
+    this.isRequired,
     this.max = maxFormFiles,
     this.pickers = const OvertimePickers(),
   });
@@ -116,9 +119,9 @@ class OvertimeFormFilesField extends StatelessWidget {
       children: [
         Text.rich(
           TextSpan(
-            text: holiday ? 'Approved holiday work form ' : 'Approved overtime form ',
+            text: holiday ? 'Approved holiday work form ' : (isRequired ?? holiday) ? 'Proof of overtime ' : 'Approved overtime form ',
             children: [
-              holiday
+              (isRequired ?? holiday)
                   ? TextSpan(text: '*', style: TextStyle(color: t.danger.solid))
                   : TextSpan(text: '(optional)', style: hintStyle.copyWith(fontWeight: FontWeight.normal)),
             ],
@@ -127,7 +130,7 @@ class OvertimeFormFilesField extends StatelessWidget {
         ),
         const SizedBox(height: HrisSpace.s1),
         Text(
-          '${holiday ? 'The holiday work form signed by management' : 'The overtime form signed by your approver, if you have one'} — '
+          '${holiday ? 'The holiday work form signed by management' : (isRequired ?? holiday) ? 'For example the overtime form signed by your approver' : 'The overtime form signed by your approver, if you have one'} — '
           'pictures (JPG or PNG) or scanned PDFs, up to $max files, $maxFormFileMb MB each.',
           style: hintStyle,
         ),

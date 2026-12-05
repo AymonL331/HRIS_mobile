@@ -150,6 +150,11 @@ class TravelOrderDetail {
 
   List<TravelPhoto> photosFor(int stopId) => photos.where((p) => p.destId == stopId).toList();
 
+  /// What must be done BEFORE the remarks can be saved: every completion reason
+  /// except the remarks themselves (check-ins, photos per stop).
+  List<String> get missingBeforeRemarks =>
+      completionReasons.where((r) => r.trim() != 'Completion remarks required').toList();
+
   /// Once the remarks are saved on an approved order, my submission is frozen
   /// pending approval (the server's addProof lock): no more photos, no edits.
   bool get remarksLocked => status == 'approved' && completionRemarks.trim().isNotEmpty;

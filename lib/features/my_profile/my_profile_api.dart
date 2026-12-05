@@ -10,11 +10,16 @@ abstract class MyProfileApi {
 
   /// { work_history, education, family_members, background_disclosures, references }.
   Future<Map<String, dynamic>> sections();
+
+  /// My kiosk QR (server migration 141): { code, employee: { first_name,
+  /// last_name, employee_code, id_card_no } } — shown to any branch kiosk.
+  Future<Map<String, dynamic>> kioskQr();
 }
 
 class MobileMyProfileApi implements MyProfileApi {
   static const profilePath = '/api/me/profile';
   static const sectionsPath = '/api/me/profile-sections';
+  static const kioskQrPath = '/api/me/kiosk-qr';
 
   final SessionController session;
 
@@ -29,6 +34,12 @@ class MobileMyProfileApi implements MyProfileApi {
   @override
   Future<Map<String, dynamic>> sections() => session.guard(() => session.client.get(
         sectionsPath,
+        parse: (d) => (d as Map<String, dynamic>?) ?? const {},
+      ));
+
+  @override
+  Future<Map<String, dynamic>> kioskQr() => session.guard(() => session.client.get(
+        kioskQrPath,
         parse: (d) => (d as Map<String, dynamic>?) ?? const {},
       ));
 }

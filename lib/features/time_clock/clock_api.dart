@@ -1,4 +1,5 @@
 import '../../core/auth/session_controller.dart';
+import '../../core/device/capture_context.dart';
 import '../../core/http/endpoints.dart';
 import '../../core/location/location_fix.dart';
 import '../face/face_models.dart';
@@ -34,7 +35,21 @@ abstract class ClockApi {
 class MobileClockApi implements ClockApi {
   final SessionController session;
 
-  const MobileClockApi(this.session);
+  /// The phone's brand / model / Android version, sent with every punch (server
+  /// migration 140) so a Face Check Review shows which phone a failed try was on.
+  final Future<Map<String, dynamic>> Function() readDevice;
+
+  const MobileClockApi(this.session, {this.readDevice = readAndroidDevice});
+
+  /// Never throws and never delays a punch by more than a moment: the device is
+  /// evidence only, and the clock goes without it.
+  Future<Map<String, dynamic>> _device() async {
+    try {
+      return await readDevice().timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return const {'platform': 'android'};
+    }
+  }
 
   @override
   Future<ClockStatus> status() => session.guard(() => session.client.get(
@@ -54,15 +69,22 @@ class MobileClockApi implements ClockApi {
     required String direction,
     required LocationFix fix,
     required FaceCapture capture,
-  }) =>
-      session.guard(() => session.client.post(
-            Endpoints.mobileClock,
-            // The face payload and the geotag travel together: the server
-            // refuses a punch missing either, so there is no request shape here
-            // that could record a punch without both.
-            body: {'direction': direction, 'location': fix.toJson(), ...capture.toJson()},
-            parse: (d) => PunchResponse.fromJson(d as Map<String, dynamic>),
-          ));
+  }) async {
+    final device = await _device();
+    return session.guard(() => session.client.post(
+          Endpoints.mobileClock,
+          // The face payload and the geotag travel together: the server
+          // refuses a punch missing either, so there is no request shape here
+          // that could record a punch without both.
+          body: {
+            'direction': direction,
+            'location': fix.toJson(),
+            ...capture.toJson(),
+            'capture': {'device': device},
+          },
+          parse: (d) => PunchResponse.fromJson(d as Map<String, dynamic>),
+        ));
+  }
 
   // The APP's own consent, not the web field clock's — see Endpoints.
   @override

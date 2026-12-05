@@ -202,10 +202,10 @@ class _TravelOrderDetailScreenState extends State<TravelOrderDetailScreen> {
       setState(() => _error = 'An image is too large. Maximum size is 5 MB each.');
       return;
     }
-    final remarks = _remarks.text.trim();
     await _run(
-      // The trip narrative rides along when it has text, as on the web.
-      () => widget.api.addProof(widget.id, destId: stop.id, photos: photos, completionRemarks: remarks.isEmpty ? null : remarks),
+      // Photos only: the remarks are saved on their own once every stop is done
+      // (server 2026-12-04 — remarks lock the trip, so they wait for the photos).
+      () => widget.api.addProof(widget.id, destId: stop.id, photos: photos),
       photos.length == 1 ? 'Photo uploaded.' : '${photos.length} photos uploaded.',
     );
   }
@@ -331,10 +331,19 @@ class _TravelOrderDetailScreenState extends State<TravelOrderDetailScreen> {
               if (locked)
                 const Note('Remarks submitted — your trip is locked pending approval. Contact an administrator to make changes.')
               else ...[
+                // Remarks wait for every stop's check-in and photos (server rule,
+                // 2026-12-04): saving them locks the trip.
+                if (d.missingBeforeRemarks.isNotEmpty) ...[
+                  Note('Add the photos first. Still needed:${d.missingBeforeRemarks.map((m) => '\n• $m').join()}'),
+                  const SizedBox(height: HrisSpace.s2),
+                ],
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton(
-                    onPressed: _busy || _remarks.text.trim().isEmpty || _remarks.text.trim() == d.completionRemarks.trim()
+                    onPressed: _busy ||
+                            d.missingBeforeRemarks.isNotEmpty ||
+                            _remarks.text.trim().isEmpty ||
+                            _remarks.text.trim() == d.completionRemarks.trim()
                         ? null
                         : _saveRemarks,
                     child: const Text('Save remarks'),

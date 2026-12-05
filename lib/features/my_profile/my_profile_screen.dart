@@ -7,6 +7,7 @@ import '../../shared/widgets/status_badge.dart';
 import '../profile_photo/profile_photo_api.dart';
 import '../profile_photo/profile_photo_screen.dart';
 import 'detail_widgets.dart';
+import 'kiosk_qr_card.dart';
 import 'employee_enums.dart';
 import 'my_profile_api.dart';
 import 'section_tabs.dart';
@@ -381,6 +382,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                       account['last_login_at'] != null ? WebFormat.dateTime(account['last_login_at']) : 'Never',
                     ),
                   ],
+          ),
+          // Kiosk QR (server migration 141), as on the web's My Profile › Account.
+          DetailSection(
+            title: 'Kiosk QR Code',
+            description: "Show this to the camera of any branch's kiosk, then clock in or out with your face.",
+            children: [MyKioskQr(load: widget.api.kioskQr)],
           ),
           DetailSection(
             title: 'Biometric Enrollment',

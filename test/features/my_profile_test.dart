@@ -21,6 +21,14 @@ class FakeMyProfileApi implements MyProfileApi {
     if (failSections) throw Exception('boom');
     return sectionsJson;
   }
+
+  Map<String, dynamic> kioskQrJson = {
+    'code': 'ATLASQR.v1.test',
+    'employee': {'first_name': 'Grace', 'last_name': 'Jurban', 'id_card_no': '2020001'},
+  };
+
+  @override
+  Future<Map<String, dynamic>> kioskQr() async => kioskQrJson;
 }
 
 Map<String, dynamic> profile() => {
@@ -142,6 +150,25 @@ void main() {
     await tester.scrollUntilVisible(find.text('Not enrolled'), 300, scrollable: find.byType(Scrollable).first);
   });
 
+  testWidgets('Account tab: my kiosk QR, tap to enlarge (server migration 141)', (tester) async {
+    final api = FakeMyProfileApi()
+      ..profileJson = profile()
+      ..sectionsJson = sections();
+    await tester.pumpWidget(host(MyProfileScreen(api: api, baseUrl: 'http://x')));
+    await tester.pumpAndSettle();
+    await openTab(tester, 'account');
+    await tester.scrollUntilVisible(find.text('Kiosk QR Code'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.byKey(const Key('kiosk_qr')), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Grace Jurban'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('kiosk_qr')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kiosk_qr_large')), findsOneWidget);
+    await tester.tap(find.text('Tap to close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap to close'), findsNothing);
+  });
+
   testWidgets('Work & Education and Family & References from the sections read', (tester) async {
     final api = FakeMyProfileApi()
       ..profileJson = profile()
@@ -202,6 +229,9 @@ class _CountingApi implements MyProfileApi {
 
   @override
   Future<Map<String, dynamic>> sections() async => const {};
+
+  @override
+  Future<Map<String, dynamic>> kioskQr() async => const {};
 }
 
 Map<String, dynamic> profile_() => profile();

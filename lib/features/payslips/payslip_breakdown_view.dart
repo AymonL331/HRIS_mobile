@@ -90,7 +90,7 @@ class PayslipBreakdownView extends StatelessWidget {
             formula: b.ratedOvertimeDay == null
                 ? 'No overtime was paid this period. Each date below says why.'
                 : 'Paid at ${Money.exactRate(b.overtimeHourlyRate)} per hour × ${b.ratedOvertimeDay!.multiplier} '
-                    '= ${Money.format(b.ratedOvertimeDay!.ratePerHour)} per overtime hour.',
+                    '= ${Money.exactRate(b.ratedOvertimeDay!.ratePerHour)} per overtime hour.',
             rows: [
               for (final d in b.overtimeDays)
                 _DayRow(

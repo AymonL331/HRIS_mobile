@@ -353,6 +353,32 @@ void main() {
       expect(api.submitted, isEmpty);
     });
 
+    testWidgets('whole or half hours only: 1.25 is refused as it is typed, 1.5 is fine', (tester) async {
+      final api = FakeOvertimeApi()
+        ..windowJson = {
+          'is_holiday': false,
+          'hours': 1.5,
+          'start_time': '18:00:00',
+          'end_time': '19:30:00',
+          'schedule_end': '17:00:00',
+          'gap_minutes': 60,
+          'earliest_start': '18:00:00',
+          'estimated_pay': '150.00',
+        };
+      await tester.pumpWidget(form(api));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('ot_hours')), '1.25');
+      await tester.pumpAndSettle();
+      expect(find.text('Overtime is in whole or half hours only (for example 1, 1.5 or 2).'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('ot_submit'))).onPressed, isNull);
+
+      await tester.enterText(find.byKey(const Key('ot_hours')), '1.5');
+      await tester.pumpAndSettle();
+      expect(find.text('Overtime is in whole or half hours only (for example 1, 1.5 or 2).'), findsNothing);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('ot_submit'))).onPressed, isNotNull);
+    });
+
     testWidgets('one date + hours + purpose files the body the web sends', (tester) async {
       final api = FakeOvertimeApi()
         ..windowJson = {'is_holiday': false, 'hours': 2, 'start_time': '18:00:00', 'end_time': '20:00:00', 'estimated_pay': '200'};
@@ -363,7 +389,12 @@ void main() {
             body: TextButton(
               onPressed: () async {
                 popped = await Navigator.of(ctx).push<String>(MaterialPageRoute(
-                  builder: (_) => OvertimeRequestScreen(api: api, today: '2026-11-23', debounce: Duration.zero),
+                  builder: (_) => OvertimeRequestScreen(
+                    api: api,
+                    today: '2026-11-23',
+                    debounce: Duration.zero,
+                    pickers: FakePickers.jpg(),
+                  ),
                 ));
               },
               child: const Text('go'),
@@ -383,12 +414,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.windows.last, '2|2026-11-23');
 
+      // Proof is required (server 2026-12-05): a photo of the approved form.
+      await tester.ensureVisible(find.text('Choose files'));
+      await tester.tap(find.text('Choose files'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('ot_submit')));
       await tester.tap(find.byKey(const Key('ot_submit')));
       await tester.pumpAndSettle();
       expect(api.submitted.single, {
         'dates': ['2026-11-23'],
         'ot_hours': 2,
         'purpose': 'Payroll run',
+        'attachment_url': '/api/uploads/overtime/form-1.jpg',
       });
       expect(popped, 'Overtime filed. It now needs your approver.');
     });
@@ -462,9 +502,35 @@ void main() {
       await tester.enterText(find.byKey(const Key('ot_hours')), '1');
       await tester.enterText(find.byKey(const Key('ot_purpose')), 'x');
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Choose files'));
+      await tester.tap(find.text('Choose files'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('ot_submit')));
       await tester.tap(find.byKey(const Key('ot_submit')));
       await tester.pumpAndSettle();
       expect(find.text('You already filed overtime for Nov 23, 2026.'), findsOneWidget);
+    });
+
+    testWidgets('overtime without proof is refused on the phone, nothing is sent (2026-12-05)', (tester) async {
+      final api = FakeOvertimeApi()
+        ..windowJson = {'is_holiday': false, 'hours': 1, 'start_time': '18:00:00', 'end_time': '19:00:00'};
+      await tester.pumpWidget(form(api));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Proof of overtime'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ot_date_pick')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('ot_hours')), '1');
+      await tester.enterText(find.byKey(const Key('ot_purpose')), 'Stock count');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('ot_submit')));
+      await tester.tap(find.byKey(const Key('ot_submit')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Attach proof for the overtime'), findsOneWidget);
+      expect(api.submitted, isEmpty);
     });
   });
 

@@ -255,6 +255,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // After this upload every stop is done: only the remarks are left (the
+    // screen reloads the trip after the upload).
+    api.detailJson = order()
+      ..['completion'] = {
+        'ready': false,
+        'reasons': ['Completion remarks required'],
+      };
     await tester.tap(find.text('Add photos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose from gallery'));
@@ -269,6 +276,20 @@ void main() {
     await tester.tap(find.text('Save remarks'));
     await tester.pumpAndSettle();
     expect(api.proofs.last, {'dest': null, 'photos': 0, 'remarks': 'Visited all three branches.'});
+  });
+
+  testWidgets('remarks wait for the photos: Save remarks is off and the missing ones are listed', (tester) async {
+    final api = FakeTravelOrderApi()..detailJson = order();
+    await tester.pumpWidget(MaterialApp(
+      home: TravelOrderDetailScreen(api: api, id: 7, fixes: FakeFixService(), baseUrl: 'https://x', photoPicker: (_) async => const []),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Add the photos first. Still needed:'), findsOneWidget);
+    expect(find.textContaining('Still needed:\n• Stop 1 (Daraga Branch) needs 3 more photo(s)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Completion remarks'), 'Too early.');
+    await tester.pumpAndSettle();
+    final save = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save remarks'));
+    expect(save.onPressed, isNull);
   });
 
   testWidgets('saved remarks lock the trip: no more photos, read-only remarks', (tester) async {
