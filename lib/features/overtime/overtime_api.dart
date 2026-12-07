@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../core/auth/session_controller.dart';
+import '../../core/device/capture_context.dart';
 import '../attendance/correction_form_screen.dart' show PickedProof;
 import 'overtime_models.dart';
 
@@ -45,7 +46,12 @@ Map<String, String> _file(PickedProof p) => {'name': p.name, 'type': p.mimeType,
 class MobileOvertimeApi implements OvertimeApi {
   final SessionController session;
 
-  const MobileOvertimeApi(this.session);
+  /// Where the request is filed (server migration 144): position + phone, sent
+  /// as `capture`. Never throws — a refused location goes as 'denied'.
+  final CaptureContextCollector captureContext;
+
+  MobileOvertimeApi(this.session, {CaptureContextCollector? captureContext})
+      : captureContext = captureContext ?? CaptureContextCollector();
 
   @override
   Future<OvertimePage> list({int page = 1}) => session.guard(() => session.client.get(
@@ -78,8 +84,10 @@ class MobileOvertimeApi implements OvertimeApi {
       ));
 
   @override
-  Future<void> submit(Map<String, dynamic> payload) =>
-      session.guard(() => session.client.post(OvertimeApi.requestsPath, body: payload));
+  Future<void> submit(Map<String, dynamic> payload) async {
+    final capture = await captureContext.collect();
+    await session.guard(() => session.client.post(OvertimeApi.requestsPath, body: {...payload, 'capture': capture}));
+  }
 
   @override
   Future<void> completeRequirements(int id, Map<String, dynamic> payload) =>

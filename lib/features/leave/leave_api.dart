@@ -1,4 +1,5 @@
 import '../../core/auth/session_controller.dart';
+import '../../core/device/capture_context.dart';
 import 'leave_models.dart';
 
 /// My Leave — the web's meService leave calls, all under the mobile token's
@@ -30,7 +31,12 @@ abstract class LeaveApi {
 class MobileLeaveApi implements LeaveApi {
   final SessionController session;
 
-  const MobileLeaveApi(this.session);
+  /// Where the request is filed (server migration 144): position + phone, sent
+  /// as `capture`. Never throws — a refused location goes as 'denied'.
+  final CaptureContextCollector captureContext;
+
+  MobileLeaveApi(this.session, {CaptureContextCollector? captureContext})
+      : captureContext = captureContext ?? CaptureContextCollector();
 
   List<Map<String, dynamic>> _items(dynamic d) =>
       (((d as Map<String, dynamic>?)?['items'] as List?) ?? const []).whereType<Map<String, dynamic>>().toList();
@@ -56,8 +62,11 @@ class MobileLeaveApi implements LeaveApi {
       ));
 
   @override
-  Future<void> submit(Map<String, dynamic> payload) =>
-      session.guard(() => session.client.post<void>(LeaveEndpoints.requests, body: payload, parse: (_) {}));
+  Future<void> submit(Map<String, dynamic> payload) async {
+    final capture = await captureContext.collect();
+    await session.guard(
+        () => session.client.post<void>(LeaveEndpoints.requests, body: {...payload, 'capture': capture}, parse: (_) {}));
+  }
 
   @override
   Future<void> cancel(int id) =>

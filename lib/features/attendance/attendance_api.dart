@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../core/auth/session_controller.dart';
+import '../../core/device/capture_context.dart';
 import '../../core/http/endpoints.dart';
 import 'attendance_models.dart';
 
@@ -30,7 +31,12 @@ abstract class AttendanceApi {
 class MobileAttendanceApi implements AttendanceApi {
   final SessionController session;
 
-  const MobileAttendanceApi(this.session);
+  /// Where the correction is filed (server migration 144): position + phone,
+  /// sent as `capture`. Never throws — a refused location goes as 'denied'.
+  final CaptureContextCollector captureContext;
+
+  MobileAttendanceApi(this.session, {CaptureContextCollector? captureContext})
+      : captureContext = captureContext ?? CaptureContextCollector();
 
   @override
   Future<List<DtrDay>> month({required int year, required int month, required String upToDate}) {
@@ -88,6 +94,8 @@ class MobileAttendanceApi implements AttendanceApi {
           ));
 
   @override
-  Future<void> submitCorrection(Map<String, dynamic> payload) =>
-      session.guard(() => session.client.post(Endpoints.correctionSubmit, body: payload));
+  Future<void> submitCorrection(Map<String, dynamic> payload) async {
+    final capture = await captureContext.collect();
+    await session.guard(() => session.client.post(Endpoints.correctionSubmit, body: {...payload, 'capture': capture}));
+  }
 }

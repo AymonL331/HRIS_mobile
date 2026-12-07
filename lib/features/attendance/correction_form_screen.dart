@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/http/api_exception.dart';
 import '../../core/time/manila_time.dart';
 import '../../shared/tokens.dart';
+import '../../shared/widgets/location_sent_note.dart';
 import '../../shared/widgets/message_banner.dart';
 import 'attendance_api.dart';
 
@@ -443,6 +444,8 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
                 if (_errors.containsKey('reason')) setState(() => _errors = {..._errors}..remove('reason'));
               },
             ),
+            // Server migration 144: where the correction was filed goes with it.
+            const LocationSentNote(),
           ],
         ),
       ),

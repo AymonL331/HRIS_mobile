@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../core/auth/session_controller.dart';
+import '../../core/device/capture_context.dart';
 import '../../core/http/endpoints.dart';
 import '../attendance/correction_form_screen.dart' show PickedProof;
 import 'travel_order_models.dart';
@@ -33,7 +34,12 @@ abstract class TravelOrderApi {
 class MobileTravelOrderApi implements TravelOrderApi {
   final SessionController session;
 
-  const MobileTravelOrderApi(this.session);
+  /// Where the request is filed (server migration 144): position + phone, sent
+  /// as `capture`. Never throws — a refused location goes as 'denied'.
+  final CaptureContextCollector captureContext;
+
+  MobileTravelOrderApi(this.session, {CaptureContextCollector? captureContext})
+      : captureContext = captureContext ?? CaptureContextCollector();
 
   @override
   Future<TravelReadiness> readiness() => session.guard(() => session.client.get(
@@ -68,8 +74,10 @@ class MobileTravelOrderApi implements TravelOrderApi {
           ));
 
   @override
-  Future<void> create(Map<String, dynamic> payload) =>
-      session.guard(() => session.client.post(Endpoints.travelOrders, body: payload));
+  Future<void> create(Map<String, dynamic> payload) async {
+    final capture = await captureContext.collect();
+    await session.guard(() => session.client.post(Endpoints.travelOrders, body: {...payload, 'capture': capture}));
+  }
 
   @override
   Future<void> arrive(int id, {required int destId, required double lat, required double lng}) =>

@@ -6,6 +6,7 @@ import '../../core/http/api_exception.dart';
 import '../../core/location/location_fix.dart';
 import '../../core/time/manila_time.dart';
 import '../../shared/tokens.dart';
+import '../../shared/widgets/location_sent_note.dart';
 import '../../shared/widgets/message_banner.dart';
 import '../attendance/correction_form_screen.dart' show PickedProof, ProofPicker, ProofCameraDenied, pickProofPhoto;
 import 'travel_order_api.dart';
@@ -507,6 +508,8 @@ class _TravelOrderFormScreenState extends State<TravelOrderFormScreen> {
               const SizedBox(height: HrisSpace.s1),
               Text(_errors['file']!, style: errorStyle),
             ],
+            // Server migration 144: where the request was filed goes with it.
+            const LocationSentNote(),
           ],
         ),
       ),

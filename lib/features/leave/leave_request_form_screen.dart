@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/http/api_exception.dart';
 import '../../shared/button_styles.dart';
+import '../../shared/widgets/location_sent_note.dart';
 import '../../shared/tokens.dart';
 import '../../shared/widgets/message_banner.dart';
 import '../payslips/payslip_models.dart' show formatDateOnly;
@@ -228,6 +229,8 @@ class _LeaveRequestFormScreenState extends State<LeaveRequestFormScreen> {
                 errorMaxLines: 2,
               ),
             ),
+            // Server migration 144: where the request was filed goes with it.
+            const LocationSentNote(),
             const SizedBox(height: HrisSpace.s5),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

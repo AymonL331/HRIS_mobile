@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/format/money.dart';
 import '../../core/http/api_exception.dart';
 import '../../shared/tokens.dart';
+import '../../shared/widgets/location_sent_note.dart';
 import '../../shared/widgets/message_banner.dart';
 import '../attendance/correction_form_screen.dart' show PickedProof;
 import 'overtime_api.dart';
@@ -508,6 +509,8 @@ class _OvertimeRequestScreenState extends State<OvertimeRequestScreen> {
                   if (_errors['purpose'] != null) setState(() => _errors = {..._errors, 'purpose': null});
                 },
               ),
+              // Server migration 144: where the request was filed goes with it.
+              const LocationSentNote(),
             ],
           ),
         ),
